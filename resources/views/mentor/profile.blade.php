@@ -6,6 +6,20 @@
     $initials = collect(preg_split('/\s+/', trim($user->name)))->filter()->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->take(2)->implode('');
 @endphp
 
+<style>
+    optgroup {
+        font-weight: 700;
+        color: #16352c;
+        padding-top: 8px;
+        padding-bottom: 4px;
+    }
+    option {
+        padding: 6px 10px;
+        font-weight: 400;
+        color: #1a1a1a;
+    }
+</style>
+
 <div
     class="mx-auto max-w-5xl"
     x-data="{
@@ -83,24 +97,37 @@
                         <p class="mt-1 text-sm text-muted">Posisi dan unit bisnis tempat Anda membimbing.</p>
                     </div>
                 </div>
-                <div class="mt-5 grid gap-4 md:grid-cols-2">
+                <div class="mt-5 grid gap-4">
                     <label>
-                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Posisi</span>
-                        <input name="position" value="{{ old('position', $mentor->position) }}" placeholder="Posisimu di kantor" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Unit Bisnis</span>
+                        <input name="business_unit" value="{{ old('business_unit', $mentor->business_unit) }}" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
                     </label>
-                    <label>
-                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Departemen / unit bisnis</span>
-                        <select name="business_unit_id" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
-                            <option value="">— Pilih —</option>
-                            @foreach($businessUnits as $unit)
-                                <option value="{{ $unit->id }}" @selected((string) old('business_unit_id', $mentor->business_unit_id) === (string) $unit->id)>{{ $unit->name }} · {{ $unit->department?->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="md:col-span-2">
-                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Keahlian (pisahkan dengan koma)</span>
-                        <input name="expertise" value="{{ old('expertise', implode(', ', $mentor->expertise ?? [])) }}" placeholder="Product Analytics, Machine Learning" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
-                    </label>
+                    <div class="grid gap-4 md:grid-cols-2">
+                        <label>
+                            <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Posisi</span>
+                            <input name="position" value="{{ old('position', $mentor->position) }}" placeholder="Posisimu di kantor" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
+                        </label>
+                        <label>
+                            <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Departemen</span>
+                            <select name="business_unit_id" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
+                                <option value="">— Pilih —</option>
+                                @php
+                                    $groupedUnits = $businessUnits->groupBy(fn ($unit) => $unit->department?->name ?? 'Lainnya');
+                                @endphp
+                                @foreach($groupedUnits as $deptName => $units)
+                                    <optgroup label="{{ $deptName }}">
+                                        @foreach($units as $unit)
+                                            <option value="{{ $unit->id }}" @selected((string) old('business_unit_id', $mentor->business_unit_id) === (string) $unit->id)>{{ $unit->name }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="md:col-span-2">
+                            <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Keahlian (pisahkan dengan koma)</span>
+                            <input name="expertise" value="{{ old('expertise', implode(', ', $mentor->expertise ?? [])) }}" placeholder="Product Analytics, Machine Learning" class="mt-2 w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
+                        </label>
+                    </div>
                 </div>
             </section>
 

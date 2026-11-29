@@ -83,6 +83,7 @@ class MentorController extends Controller
             'avatar' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
             'nik' => ['nullable', 'string', 'max:40'],
             'position' => ['nullable', 'string', 'max:180'],
+            'business_unit' => ['nullable', 'string', 'max:180'],
             'expertise' => ['nullable', 'string'],
             'business_unit_id' => ['nullable', 'exists:business_units,id'],
         ]);
@@ -100,6 +101,7 @@ class MentorController extends Controller
             ['user_id' => $request->user()->id],
             [
                 'nik' => $data['nik'] ?? null,
+                'business_unit' => $data['business_unit'] ?? null,
                 'business_unit_id' => $unit?->id,
                 'department_id' => $unit?->department_id ?? $request->user()->mentor?->department_id,
                 'position' => $data['position'] ?? null,

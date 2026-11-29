@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Rencana Kolaborasi')
 @section('content')
-@foreach($programs as $program)
+<p class="text-sm text-muted">Kelola rencana kolaborasi dengan dosen peserta magang.</p>
+@forelse($programs as $program)
     @php $item = $program->collaboration; @endphp
     <form method="POST" action="{{ route('mentor.collaborations.update', $program) }}" class="mt-6 space-y-3 rounded-2xl border border-line bg-white p-5">
         @csrf
@@ -21,5 +22,7 @@
         <textarea name="notes" class="w-full rounded-lg border border-line px-3 py-2 text-sm" placeholder="Catatan">{{ $item?->notes }}</textarea>
         <button class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">Simpan rencana</button>
     </form>
-@endforeach
+@empty
+    <x-empty class="mt-6" title="Belum ada kolaborasi lanjutan">rencana kolaborasi industri dari hasil magang dosen</x-empty>
+@endforelse
 @endsection
