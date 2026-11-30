@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 
 class PublicController extends Controller
 {
-    public const HOME_CACHE_KEY = 'public.home.v2';
+    public const HOME_CACHE_KEY = 'public.home.v3';
 
     private const SEARCH_LIMIT = 10;
 
