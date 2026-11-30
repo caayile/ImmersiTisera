@@ -8,7 +8,7 @@ export const options = {
     { duration: '15s', target: 0 },
   ],
   thresholds: {
-    http_req_duration: ['p(95)<2000'],
+    // Request warmup sengaja ditandai route:setup agar tidak mengotori P95 beban.
     http_req_failed: ['rate<0.05'],
     'http_req_duration{route:public}': ['p(95)<2000'],
     'http_req_duration{route:api}': ['p(95)<2000'],
@@ -33,6 +33,7 @@ const tokens = {
 };
 
 const SESSION_COOKIE = __ENV.SESSION_COOKIE || '';
+const SESSION_ROLE = __ENV.SESSION_ROLE || 'DOSEN';
 
 const dashboardPaths = {
   DOSEN: '/participant/dashboard',
@@ -71,6 +72,43 @@ function get(path, params, label) {
   });
 }
 
+function warm(path, headers = {}, label = path) {
+  const response = get(path, { headers, tags: { route: 'setup' } }, label);
+  if (response.status !== 200) {
+    throw new Error(`Warmup gagal: ${path} -> ${response.status}`);
+  }
+}
+
+// Panaskan cache home/search/payload sebelum VU mulai, supaya P95 tidak
+// terkena cold-start query Neon dan lookup token pertama.
+export function setup() {
+  warm('/', {}, 'warm-home');
+  warm('/departments', {}, 'warm-departments');
+  warm('/login', {}, 'warm-login');
+  warm('/api/search?q=IT', { Accept: 'application/json' }, 'warm-search');
+
+  const warmups = {
+    DOSEN: ['/api/me', '/api/opportunities', '/api/programs'],
+    MENTOR: ['/api/me', '/api/applications', '/api/programs'],
+    ADMIN: ['/api/admin/overview', '/api/admin/users', '/api/admin/programs'],
+  };
+
+  for (const role of Object.keys(warmups)) {
+    const headers = authHeaders(role, tokens[role][0]);
+    if (!headers) continue;
+
+    for (const path of warmups[role]) {
+      warm(path, headers, `warm-${role}-${path}`);
+    }
+  }
+
+  if (SESSION_COOKIE && dashboardPaths[SESSION_ROLE]) {
+    warm(dashboardPaths[SESSION_ROLE], { Cookie: SESSION_COOKIE }, `warm-dashboard-${SESSION_ROLE}`);
+  }
+
+  return { warmedAt: new Date().toISOString() };
+}
+
 function publicFlow() {
   const home = get('/', { tags: { route: 'public' } }, 'home');
   check(home, { 'home 200': (response) => response.status === 200 });
@@ -106,16 +144,16 @@ function apiFlow(role) {
   sleep(2);
 }
 
-function dashboardFlow(role) {
-  if (!SESSION_COOKIE) return;
+function dashboardFlow() {
+  if (!SESSION_COOKIE || roleForVu(__VU) !== SESSION_ROLE || !dashboardPaths[SESSION_ROLE]) return;
 
-  const response = get(dashboardPaths[role], {
+  const response = get(dashboardPaths[SESSION_ROLE], {
     headers: { Cookie: SESSION_COOKIE },
     tags: { route: 'dashboard' },
   }, 'dashboard');
 
   check(response, {
-    [`${role} dashboard 200`]: (result) => result.status === 200,
+    [`${SESSION_ROLE} dashboard 200`]: (result) => result.status === 200,
   });
 }
 
@@ -124,7 +162,7 @@ export default function () {
 
   publicFlow();
   apiFlow(role);
-  dashboardFlow(role);
+  dashboardFlow();
 
   iteration += 1;
 }
