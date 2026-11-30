@@ -9,7 +9,7 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
 {
     /**
      * Cache token lookup supaya request API berikutnya tidak menunggu database.
-     * Token tetap diverifikasi dengan hash_equals; pencabutan tertunda maksimal 15 detik.
+     * Token tetap diverifikasi dengan hash_equals; pencabutan tertunda maksimal 60 detik.
      */
     public static function findToken($token)
     {
@@ -24,9 +24,9 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
         }
 
         $hash = hash('sha256', $plainToken);
-        $cacheKey = 'sanctum.token.v2:'.$id.':'.substr($hash, 0, 16);
+        $cacheKey = 'sanctum.token.v3:'.$id.':'.substr($hash, 0, 16);
 
-        $record = Cache::remember($cacheKey, now()->addSeconds(15), function () use ($id) {
+        $record = Cache::remember($cacheKey, now()->addSeconds(60), function () use ($id) {
             $accessToken = static::with('tokenable')->find($id);
 
             if (! $accessToken) {
@@ -37,7 +37,7 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
 
             return [
                 'name' => $accessToken->name,
-                'token' => $accessToken->token,
+                'token' => (string) $accessToken->getRawOriginal('token'),
                 'tokenable_type' => $accessToken->getRawOriginal('tokenable_type'),
                 'tokenable_id' => $accessToken->tokenable_id,
                 'abilities' => $accessToken->abilities,
@@ -48,11 +48,11 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
             ];
         });
 
-        if (! $record || ! hash_equals($record['token'], $hash)) {
+        if (! is_array($record) || ! is_string($record['token']) || ! hash_equals($record['token'], $hash)) {
             return null;
         }
 
-        $accessToken = new static();
+        $accessToken = new static;
         $accessToken->exists = true;
         $accessToken->forceFill([
             'id' => (int) $id,
@@ -67,7 +67,7 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
 
         if ($record['tokenable_class']) {
             $tokenableClass = $record['tokenable_class'];
-            $tokenable = new $tokenableClass();
+            $tokenable = new $tokenableClass;
             $tokenable->exists = true;
             $tokenable->forceFill($record['tokenable_attributes']);
             $accessToken->setRelation('tokenable', $tokenable);

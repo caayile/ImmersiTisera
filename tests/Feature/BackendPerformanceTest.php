@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\OpportunityController;
 use App\Models\Program;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -15,7 +16,7 @@ class BackendPerformanceTest extends TestCase
         $this->seed();
         $user = User::where('email', 'dosen@imersi.id')->firstOrFail();
 
-        Cache::forget('api.opportunities.list.v1:all');
+        Cache::forget(OpportunityController::payloadCacheKey($user->id));
 
         $this->actingAs($user);
         DB::flushQueryLog();

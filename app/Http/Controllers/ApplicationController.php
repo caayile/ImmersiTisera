@@ -81,6 +81,8 @@ class ApplicationController extends Controller
             return response()->json(['message' => collect($exception->errors())->flatten()->first()], 422);
         }
 
+        OpportunityController::forgetPayloadCache($request->user()->id);
+
         return (new ApplicationResource($application))
             ->response()
             ->setStatusCode(201);
@@ -109,6 +111,10 @@ class ApplicationController extends Controller
             ]);
         } catch (ValidationException $exception) {
             return response()->json(['message' => collect($exception->errors())->flatten()->first()], 422);
+        }
+
+        if ($application->participant?->user_id) {
+            OpportunityController::forgetPayloadCache($application->participant->user_id);
         }
 
         return new ApplicationResource($application);

@@ -222,6 +222,8 @@ class ParticipantController extends Controller
             return redirect()->back()->withErrors($exception->errors())->withInput();
         }
 
+        OpportunityController::forgetPayloadCache($request->user()->id);
+
         return redirect()
             ->route('participant.applications.show', $application)
             ->with('status', 'Pendaftaran dan surat persetujuan terkirim ke admin.');
@@ -262,6 +264,7 @@ class ParticipantController extends Controller
         $data['business_unit_id'] = $application->business_unit_id;
 
         $approvals->resubmit($application, $data);
+        OpportunityController::forgetPayloadCache($request->user()->id);
 
         $fresh = $application->fresh();
         $message = $fresh->status === 'waiting_mentor'
@@ -761,7 +764,7 @@ class ParticipantController extends Controller
         $allCycles = $this->allPrograms($request);
         $topCycle = $program ?? $allCycles->first(fn ($c) => $c->archived_at !== null);
         $mine = $topCycle?->evaluations()->where('evaluator_id', $request->user()->id)->first();
-        
+
         $history = $topCycle
             ? $allCycles->reject(fn ($cycle) => $cycle->id === $topCycle->id)->values()
             : $allCycles;

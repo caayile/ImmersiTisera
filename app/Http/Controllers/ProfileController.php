@@ -104,6 +104,8 @@ class ProfileController extends Controller
             }
         }
 
+        OpportunityController::forgetPayloadCache($user->id);
+
         return new UserResource($user->fresh(['participant', 'mentor.department', 'mentor.businessUnit']));
     }
 }
