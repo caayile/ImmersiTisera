@@ -2,6 +2,8 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 export const options = {
+  // Warmup butuh waktu lama kalau server masih single-thread (Windows).
+  setupTimeout: '180s',
   stages: [
     { duration: '15s', target: 10 },
     { duration: '30s', target: 20 },
@@ -82,24 +84,21 @@ function warm(path, headers = {}, label = path) {
 // Panaskan cache home/search/payload sebelum VU mulai, supaya P95 tidak
 // terkena cold-start query Neon dan lookup token pertama.
 export function setup() {
+  // Hanya yang benar-benar di-cache: home HTML, search, dan payload per role.
   warm('/', {}, 'warm-home');
-  warm('/departments', {}, 'warm-departments');
-  warm('/login', {}, 'warm-login');
   warm('/api/search?q=IT', { Accept: 'application/json' }, 'warm-search');
 
   const warmups = {
-    DOSEN: ['/api/me', '/api/opportunities', '/api/programs'],
-    MENTOR: ['/api/me', '/api/applications', '/api/programs'],
-    ADMIN: ['/api/admin/overview', '/api/admin/users', '/api/admin/programs'],
+    DOSEN: '/api/opportunities',
+    MENTOR: '/api/applications',
+    ADMIN: '/api/admin/overview',
   };
 
   for (const role of Object.keys(warmups)) {
     const headers = authHeaders(role, tokens[role][0]);
     if (!headers) continue;
 
-    for (const path of warmups[role]) {
-      warm(path, headers, `warm-${role}-${path}`);
-    }
+    warm(warmups[role], headers, `warm-${role}`);
   }
 
   if (SESSION_COOKIE && dashboardPaths[SESSION_ROLE]) {
